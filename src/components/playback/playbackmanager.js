@@ -416,6 +416,13 @@ function setStreamUrls(items, deviceProfile, maxBitrate, apiClient, startPositio
     });
 }
 
+function enforceLiveTvRemux(query, item) {
+    if (item && (item.Type === 'TvChannel' || item.Type === 'LiveTvChannel' || item.IsLive)) {
+        query.EnableDirectPlay = false;
+        query.EnableDirectStream = false;
+    }
+}
+
 async function getPlaybackInfo(player, apiClient, item, deviceProfile, mediaSourceId, liveStreamId, options) {
     if (!itemHelper.isLocalItem(item) && item.MediaType === 'Audio' && !player.useServerPlaybackInfoForAudio) {
         return {
@@ -487,10 +494,7 @@ async function getPlaybackInfo(player, apiClient, item, deviceProfile, mediaSour
     }
 
     // lastly, enforce player overrides for special situations
-    if (item && (item.Type === 'TvChannel' || item.Type === 'LiveTvChannel' || item.IsLive)) {
-        query.EnableDirectPlay = false;
-        query.EnableDirectStream = false;
-    }
+    enforceLiveTvRemux(query, item);
     if (query.EnableDirectStream !== false
         && player.supportsPlayMethod && !player.supportsPlayMethod('DirectStream', item)
     ) {
@@ -572,10 +576,7 @@ function getLiveStream(player, apiClient, item, playSessionId, deviceProfile, me
     }
 
     // lastly, enforce player overrides for special situations
-    if (item && (item.Type === 'TvChannel' || item.Type === 'LiveTvChannel' || item.IsLive)) {
-        query.EnableDirectPlay = false;
-        query.EnableDirectStream = false;
-    }
+    enforceLiveTvRemux(query, item);
     if (query.EnableDirectStream !== false
         && player.supportsPlayMethod && !player.supportsPlayMethod('DirectStream', item)
     ) {

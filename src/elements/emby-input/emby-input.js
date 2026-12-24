@@ -91,6 +91,9 @@ EmbyInputPrototype.createdCallback = function () {
 
 function onChange() {
     const label = this.labelElement;
+    if (!label) {
+        return;
+    }
     if (this.value) {
         label.classList.remove('inputLabel-float');
     } else {
@@ -103,12 +106,16 @@ function onChange() {
 }
 
 EmbyInputPrototype.attachedCallback = function () {
-    this.labelElement.htmlFor = this.id;
+    if (this.labelElement) {
+        this.labelElement.htmlFor = this.id;
+    }
     onChange.call(this);
 };
 
 EmbyInputPrototype.label = function (text) {
-    this.labelElement.innerText = text;
+    if (this.labelElement) {
+        this.labelElement.innerText = text;
+    }
 };
 
 document.registerElement('emby-input', {

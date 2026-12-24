@@ -1,6 +1,34 @@
 <!DOCTYPE html>
 <html dir="ltr">
 <head>
+    <script>
+    (function() {
+        var wsInstances = [];
+        var OrigWebSocket = window.WebSocket;
+        if (OrigWebSocket) {
+            window.WebSocket = function(url, protocols) {
+                var ws = protocols ? new OrigWebSocket(url, protocols) : new OrigWebSocket(url);
+                wsInstances.push(ws);
+                ws.addEventListener('close', function() {
+                    wsInstances = wsInstances.filter(function(x) { return x !== ws; });
+                });
+                return ws;
+            };
+            window.WebSocket.prototype = OrigWebSocket.prototype;
+            window.WebSocket.CONNECTING = OrigWebSocket.CONNECTING;
+            window.WebSocket.OPEN = OrigWebSocket.OPEN;
+            window.WebSocket.CLOSING = OrigWebSocket.CLOSING;
+            window.WebSocket.CLOSED = OrigWebSocket.CLOSED;
+            setInterval(function() {
+                wsInstances.forEach(function(ws) {
+                    if (ws.readyState === 1) {
+                        ws.send(JSON.stringify({ MessageType: 'KeepAlive' }));
+                    }
+                });
+            }, 45000);
+        }
+    })();
+    </script>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
     <link rel="manifest" href="manifest.json">

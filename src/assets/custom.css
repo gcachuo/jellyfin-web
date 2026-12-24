@@ -1,0 +1,415 @@
+/* ==========================================================================
+   EasyMovie Native Dark Theme — High Performance (WebOS / TV / Mobile / Web)
+   Sin @import externos, sin backdrop-filter, sin filter:blur(), sin :has()
+   ========================================================================== */
+
+/* 1. Tokens de marca EasyMovie + Overrides nativos de Jellyfin 12.4 */
+:root {
+    --em-bg: #0d1117;
+    --em-surface: #161b22;
+    --em-surface-elevated: #1f2630;
+    --em-border: rgba(240, 246, 252, 0.1);
+    --em-border-strong: rgba(240, 246, 252, 0.18);
+    --em-text: #f0f6fc;
+    --em-text-muted: rgba(240, 246, 252, 0.72);
+    --em-accent: #f1592a;
+    --em-accent-dark: #d1451a;
+    --em-accent-soft: rgba(241, 89, 42, 0.22);
+    --em-radius-sm: 0.35em;
+    --em-radius: 0.55em;
+    --em-radius-lg: 0.85em;
+
+    /* Tokens nativos de jellyfin-web/themes/dark/theme.css */
+    --jf-palette-background-default: #0d1117;
+    --jf-palette-background-defaultImage: none;
+    --jf-palette-background-paper: #161b22;
+    --jf-palette-background-paperChannel: 22 27 34;
+    --jf-palette-AppBar-defaultBg: rgba(13, 17, 23, 0.94);
+    --jf-palette-AppBar-transparentBg: rgba(13, 17, 23, 0.72);
+    --jf-palette-AppBar-gradient: none;
+    --jf-palette-primary-main: #f1592a;
+    --jf-palette-primary-mainChannel: 241 89 42;
+    --jf-palette-primary-dark: #d1451a;
+    --jf-palette-primary-contrastText: #ffffff;
+    --jf-palette-secondary-main: #f1592a;
+    --jf-palette-secondary-contrastText: #ffffff;
+    --jf-palette-text-primary: #f0f6fc;
+    --jf-palette-text-secondary: rgba(240, 246, 252, 0.72);
+    --jf-palette-divider: rgba(240, 246, 252, 0.1);
+    --jf-palette-action-hover: rgba(240, 246, 252, 0.08);
+    --jf-palette-action-focus: rgba(241, 89, 42, 0.18);
+    --jf-palette-FilledInput-bg: rgba(255, 255, 255, 0.07);
+    --jf-palette-FilledInput-borderColor: rgba(240, 246, 252, 0.14);
+    --jf-palette-Button-inheritContainedBg: #21262d;
+    --jf-palette-Button-inheritContainedHoverBg: #30363d;
+    --jf-palette-SnackbarContent-bg: #1f2630;
+    --jf-palette-SnackbarContent-color: #f0f6fc;
+    --jf-card-borderRadius: 0.55em;
+
+    /* Compatibilidad con variables legacy de formularios/botones */
+    --btnSubmitColor: rgb(241, 89, 42);
+    --btnSubmitBorderColor: rgb(241, 89, 42);
+    --checkboxCheckedBgColor: rgb(241, 89, 42);
+    --highlightOutlineColor: rgb(241, 89, 42);
+    --btnMiniPlayColor: rgb(241, 89, 42);
+    --btnMiniPlayBorderColor: rgb(241, 89, 42);
+}
+
+/* 2. Superficies, Header, Drawer, Dialogos y Controles (cero blur) */
+html,
+body,
+.backgroundContainer,
+.nowPlayingPlaylist,
+.dialog {
+    background-color: var(--em-bg);
+    color: var(--em-text);
+}
+
+.backgroundContainer.withBackdrop {
+    background-color: var(--em-bg);
+    opacity: 0.88;
+}
+
+.skinHeader-withBackground {
+    background-color: rgba(13, 17, 23, 0.94);
+    border-bottom: 1px solid var(--em-border);
+}
+
+.skinHeader.semiTransparent {
+    background-color: rgba(13, 17, 23, 0.72);
+    border-bottom: none;
+}
+
+.mainDrawer,
+.drawer-open {
+    background-color: var(--em-surface);
+    border-right: 1px solid var(--em-border);
+}
+
+.navMenuOption {
+    border-radius: var(--em-radius-sm);
+    margin: 0.1em 0.45em;
+}
+
+.navMenuOption-selected {
+    background: var(--em-accent) !important;
+    color: #ffffff !important;
+}
+
+.paperList,
+.visualCardBox,
+.collapseContent,
+.formDialogHeader:not(.formDialogHeader-clear),
+.formDialogFooter:not(.formDialogFooter-clear),
+.appfooter,
+.toast {
+    background-color: var(--em-surface);
+    border-color: var(--em-border);
+}
+
+.paperList,
+.visualCardBox {
+    border-radius: var(--em-radius);
+}
+
+.button-submit,
+.emby-button.button-submit {
+    background: var(--em-accent);
+    color: #ffffff;
+    border-radius: var(--em-radius-sm);
+    font-weight: 600;
+}
+
+.button-submit:hover,
+.emby-button.button-submit:hover {
+    background: var(--em-accent-dark);
+}
+
+.raised,
+.fab,
+a[data-role="button"] {
+    border-radius: var(--em-radius-sm);
+}
+
+.emby-input,
+.emby-textarea,
+.emby-select-withcolor {
+    border-radius: var(--em-radius-sm);
+}
+
+.emby-tab-button-active {
+    color: #ffffff;
+    border-bottom: 2px solid var(--em-accent);
+}
+
+.detailRibbon {
+    background: rgba(22, 27, 34, 0.9);
+    border-bottom: 1px solid var(--em-border);
+}
+
+/* Scrollbar discreto */
+* {
+    scrollbar-color: #30363d #0d1117;
+    scrollbar-width: thin;
+}
+
+::-webkit-scrollbar-track {
+    background: #0d1117;
+    box-shadow: none;
+}
+
+::-webkit-scrollbar-thumb:horizontal,
+::-webkit-scrollbar-thumb:vertical {
+    background: #30363d;
+    border-radius: 4px;
+}
+
+/* 3. Tarjetas, Barra de Progreso e Indicadores (ligeros y nítidos) */
+.verticalSection {
+    contain: layout style;
+}
+
+.card {
+    contain: layout style;
+}
+
+.cardScalable {
+    border-radius: var(--em-radius);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    overflow: hidden;
+}
+
+.cardImageContainer,
+.cardOverlayContainer,
+.cardBox:not(.visualCardBox) .cardPadder,
+.blurhash-canvas {
+    border-radius: var(--em-radius);
+}
+
+.cardBox:not(.visualCardBox) .cardPadder {
+    background-color: var(--em-surface);
+}
+
+.card:focus .cardBox.visualCardBox,
+.card:focus .cardBox:not(.visualCardBox) .cardScalable {
+    border-color: var(--em-accent) !important;
+    box-shadow: 0 0 0 2px var(--em-accent) !important;
+}
+
+.itemProgressBar {
+    height: 4px;
+    background: rgba(0, 0, 0, 0.65);
+    border-radius: 2px;
+    overflow: hidden;
+}
+
+.itemProgressBarForeground {
+    background-color: var(--em-accent);
+}
+
+.countIndicator,
+.playedIndicator,
+.fullSyncIndicator,
+.mediaSourceIndicator {
+    background: var(--em-accent);
+    color: #ffffff;
+}
+
+.countIndicator > svg,
+.playedIndicator > svg,
+.fullSyncIndicator > svg,
+.mediaSourceIndicator > svg {
+    fill: #ffffff;
+}
+
+/* 4. Branding EasyMovie y Pantalla de Login */
+.pageTitleWithDefaultLogo,
+.layout-tv .pageTitleWithDefaultLogo {
+    background-image: url("https://easymovie.lat/logo.png");
+    background-size: contain;
+    background-repeat: no-repeat;
+    background-position: left center;
+}
+
+.splashLogo {
+    background-image: url("https://easymovie.lat/logo.png");
+}
+
+.btnQuick {
+    display: none !important;
+}
+
+.btnForgotPassword {
+    display: block !important;
+}
+
+.manualLoginForm::before,
+.visualLoginForm::before {
+    content: "" !important;
+    display: block !important;
+    position: static !important;
+    width: 100% !important;
+    max-width: 230px !important;
+    height: 80px !important;
+    margin: 0.5rem auto 1.5rem auto !important;
+    background-image: url("https://easymovie.lat/logo.png") !important;
+    background-size: contain !important;
+    background-repeat: no-repeat !important;
+    background-position: center !important;
+    top: 0 !important;
+}
+
+#loginPage:not(.hide) {
+    min-height: 100vh;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    box-sizing: border-box !important;
+    padding: 1.5rem 1rem !important;
+}
+
+#loginPage.hide {
+    display: none !important;
+}
+
+#loginPage .padded-left.padded-right.padded-bottom-page {
+    width: 100% !important;
+    max-width: 27rem !important;
+    background-color: var(--em-surface) !important;
+    border: 1px solid var(--em-border-strong) !important;
+    transform: none !important;
+    margin: auto !important;
+    box-sizing: border-box !important;
+    padding: 2.2rem 2rem 1.6rem !important;
+    border-radius: var(--em-radius-lg) !important;
+}
+
+.readOnlyContent {
+    margin: 1.25rem auto 0.5rem !important;
+    width: 100% !important;
+    max-width: 100% !important;
+}
+
+.readOnlyContent button,
+.readOnlyContent a {
+    margin-top: 0.6rem !important;
+}
+
+@media (max-width: 600px) {
+    #loginPage {
+        padding: 0.75rem 0.5rem !important;
+    }
+
+    #loginPage .padded-left.padded-right.padded-bottom-page {
+        padding: 1.5rem 1.25rem 1.25rem !important;
+        max-width: 100% !important;
+        border-radius: var(--em-radius) !important;
+    }
+
+    .manualLoginForm::before,
+    .visualLoginForm::before {
+        max-width: 180px !important;
+        height: 60px !important;
+        margin: 0.25rem auto 1rem auto !important;
+    }
+
+    .readOnlyContent {
+        margin: 1rem auto 0.25rem !important;
+    }
+}
+
+/* 5. Watermark en Reproductor y Cards de Live TV */
+.videoPlayerContainer::after {
+    content: "";
+    position: absolute;
+    bottom: 20px;
+    right: 20px;
+    width: 140px;
+    height: 70px;
+    background-image: url("https://easymovie.lat/logo.png");
+    background-size: contain;
+    background-repeat: no-repeat;
+    opacity: 0.5;
+    pointer-events: none;
+    z-index: 10;
+}
+
+[data-type="Program"] .cardImageContainer,
+[data-type="TvChannel"] .cardImageContainer,
+.squareCard .cardImageContainer,
+.portraitCard .cardImageContainer,
+.overflowBackdropCard .cardImageContainer {
+    background-size: contain !important;
+    background-position: center !important;
+    background-repeat: no-repeat !important;
+    background-color: rgba(0, 0, 0, 0) !important;
+}
+
+[data-type="Program"] .innerCardFooter,
+[data-type="TvChannel"] .innerCardFooter,
+.squareCard .innerCardFooter,
+.portraitCard .innerCardFooter,
+.overflowBackdropCard .innerCardFooter {
+    position: absolute !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    background: rgba(0, 0, 0, 0.35) !important;
+}
+
+[data-type="Program"] .cardOverlayContainer,
+[data-type="TvChannel"] .cardOverlayContainer,
+.squareCard .cardOverlayContainer,
+.portraitCard .cardOverlayContainer,
+.overflowBackdropCard .cardOverlayContainer {
+    background: rgba(0, 0, 0, 0.4) !important;
+}
+
+[data-type="Program"] .cardOverlayContainer .cardImageContainer,
+[data-type="TvChannel"] .cardOverlayContainer .cardImageContainer,
+.squareCard .cardOverlayContainer .cardImageContainer,
+.portraitCard .cardOverlayContainer .cardImageContainer,
+.overflowBackdropCard .cardOverlayContainer .cardImageContainer {
+    display: none !important;
+}
+
+/* 6. Ajuste de ancho en detalle (desktop) */
+.layout-desktop .detailImageContainer .card.overflowBackdropCard {
+    width: 30vw !important;
+    max-width: 30vw !important;
+}
+
+/* 7. Modo Alto Rendimiento para Smart TV / WebOS (.layout-tv) */
+.layout-tv .backgroundContainer.withBackdrop {
+    opacity: 1;
+    background: linear-gradient(180deg, rgba(13, 17, 23, 0.78) 0%, rgba(13, 17, 23, 0.96) 65%, #0d1117 100%);
+}
+
+.layout-tv .skinHeader.semiTransparent,
+.layout-tv .detailRibbon {
+    background: rgba(13, 17, 23, 0.85);
+}
+
+.layout-tv .cardScalable,
+.layout-tv .cardBox,
+.layout-tv .cardBox:not(.visualCardBox) .cardPadder,
+.layout-tv .cardContent-shadow,
+.layout-tv .cardOverlayContainer,
+.layout-tv .backdropImage,
+.layout-tv .backdropImageFadeIn,
+.layout-tv .focuscontainer {
+    box-shadow: none !important;
+    transition: none !important;
+    animation: none !important;
+}
+
+.layout-tv .card.show-animation .cardBox {
+    will-change: auto !important;
+    transform: none !important;
+}
+
+.layout-tv .card:focus .cardBox.visualCardBox,
+.layout-tv .card:focus .cardBox:not(.visualCardBox) .cardScalable {
+    border-color: var(--em-accent) !important;
+    box-shadow: 0 0 0 3px var(--em-accent) !important;
+}

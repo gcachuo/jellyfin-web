@@ -1,6 +1,34 @@
 <!DOCTYPE html>
 <html dir="ltr">
 <head>
+    <script>
+    (function() {
+        var wsInstances = [];
+        var OrigWebSocket = window.WebSocket;
+        if (OrigWebSocket) {
+            window.WebSocket = function(url, protocols) {
+                var ws = protocols ? new OrigWebSocket(url, protocols) : new OrigWebSocket(url);
+                wsInstances.push(ws);
+                ws.addEventListener('close', function() {
+                    wsInstances = wsInstances.filter(function(x) { return x !== ws; });
+                });
+                return ws;
+            };
+            window.WebSocket.prototype = OrigWebSocket.prototype;
+            window.WebSocket.CONNECTING = OrigWebSocket.CONNECTING;
+            window.WebSocket.OPEN = OrigWebSocket.OPEN;
+            window.WebSocket.CLOSING = OrigWebSocket.CLOSING;
+            window.WebSocket.CLOSED = OrigWebSocket.CLOSED;
+            setInterval(function() {
+                wsInstances.forEach(function(ws) {
+                    if (ws.readyState === 1) {
+                        ws.send(JSON.stringify({ MessageType: 'KeepAlive' }));
+                    }
+                });
+            }, 45000);
+        }
+    })();
+    </script>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
     <link rel="manifest" href="manifest.json">
@@ -90,5 +118,356 @@
     <div id="reactRoot">
         <div class="splashLogo"></div>
     </div>
+<script>
+(function() {
+    function isStandaloneWebBrowser() {
+        var ua = navigator.userAgent || '';
+
+        // 1. Detección de wrappers nativos de Jellyfin (Android wrapper, Cordova, Capacitor, React Native, etc.)
+        if (window.NativeShell !== undefined ||
+            window.nativeInterface !== undefined ||
+            window.ReactNativeWebView !== undefined ||
+            window.Android !== undefined ||
+            window.AndroidWebView !== undefined ||
+            window.appMode === 'cordova' ||
+            window.appMode === 'android' ||
+            window.cordova !== undefined ||
+            window.Capacitor !== undefined ||
+            /JellyfinMediaPlayer|JellyfinTV|Jellyfin.*Cordova|Capacitor|JellyfinWebview/i.test(ua)
+        ) {
+            return false;
+        }
+
+        // 2. Si el host nativo de Jellyfin reporta un nombre de app distinto al navegador Web estándar
+        if (window.appHost && typeof window.appHost.appName === 'function') {
+            try {
+                var name = window.appHost.appName();
+                if (name && name !== 'Jellyfin Web') {
+                    return false;
+                }
+            } catch (e) {}
+        }
+
+        // 3. Clientes Smart TV basados en web (Tizen, webOS, Orsay, Roku/OperaTV, PlayStation, Xbox)
+        // En televisores o consolas el cliente oficial corre sobre un web runtime con sus APIs globales
+        if (window.tizen !== undefined ||
+            window.webOS !== undefined ||
+            window.webOSDev !== undefined ||
+            /Tizen|Web0S|NetCast|SmartTV|HbbTV|PlayStation|Xbox/i.test(ua)
+        ) {
+            return false;
+        }
+
+        // 4. Modo PWA instalado (standalone display-mode)
+        if (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) {
+            return false;
+        }
+        if (window.navigator.standalone === true) { // iOS Safari standalone
+            return false;
+        }
+
+        // Es un navegador web convencional (Chrome, Firefox, Safari, Edge, etc.)
+        return true;
+    }
+
+    function isUserLoggedIn() {
+        try {
+            if (window.ApiClient && typeof window.ApiClient.isLoggedIn === 'function') {
+                return !!window.ApiClient.isLoggedIn();
+            }
+            if (window.ApiClient && typeof window.ApiClient.getCurrentUserId === 'function') {
+                return !!window.ApiClient.getCurrentUserId();
+            }
+        } catch (e) {}
+        return false;
+    }
+
+    function isOnLoginPage() {
+        try {
+            var hash = (window.location.hash || '').toLowerCase();
+            var path = (window.location.pathname || '').toLowerCase();
+            if (hash.indexOf('login') !== -1 ||
+                hash.indexOf('selectserver') !== -1 ||
+                hash.indexOf('forgotpassword') !== -1 ||
+                hash.indexOf('addserver') !== -1) {
+                return true;
+            }
+            if (path.indexOf('login') !== -1 ||
+                path.indexOf('selectserver') !== -1 ||
+                path.indexOf('forgotpassword') !== -1 ||
+                path.indexOf('addserver') !== -1) {
+                return true;
+            }
+            var loginEl = document.getElementById('loginPage');
+            if (loginEl && !loginEl.classList.contains('hide')) {
+                return true;
+            }
+        } catch (e) {}
+        return false;
+    }
+
+    var promptTriggered = false;
+
+    function hasPromptBeenShown() {
+        if (promptTriggered) return true;
+        try {
+            return sessionStorage.getItem('jf_app_prompt_shown') === '1';
+        } catch (e) {
+            return false;
+        }
+    }
+
+    function markPromptAsShown() {
+        promptTriggered = true;
+        try {
+            sessionStorage.setItem('jf_app_prompt_shown', '1');
+        } catch (e) {}
+    }
+
+    function checkLogoutReset() {
+        if (isOnLoginPage() || (!isUserLoggedIn() && window.ApiClient)) {
+            try {
+                sessionStorage.removeItem('jf_app_prompt_shown');
+            } catch (e) {}
+            promptTriggered = false;
+        }
+    }
+
+    function checkAndShowPrompt() {
+        if (!isStandaloneWebBrowser()) return;
+        if (hasPromptBeenShown()) return;
+        if (document.getElementById('jf-app-prompt-modal')) return;
+
+        // Desactivar modal en login: si no ha iniciado sesión o está en login, no hacer nada
+        if (isOnLoginPage() || !isUserLoggedIn()) {
+            checkLogoutReset();
+            return;
+        }
+
+        // Solo se muestra tras haber iniciado sesión con éxito
+        markPromptAsShown();
+        setTimeout(showInstallPrompt, 1500);
+    }
+
+    function showInstallPrompt() {
+        if (!isStandaloneWebBrowser()) return;
+        if (isOnLoginPage() || !isUserLoggedIn()) return;
+        if (document.getElementById('jf-app-prompt-modal')) return;
+
+        markPromptAsShown();
+
+        var overlay = document.createElement('div');
+        overlay.id = 'jf-app-prompt-modal';
+        overlay.setAttribute('style', [
+            'position: fixed',
+            'top: 0',
+            'left: 0',
+            'width: 100vw',
+            'height: 100vh',
+            'background: rgba(0, 0, 0, 0.78)',
+            'backdrop-filter: blur(8px)',
+            '-webkit-backdrop-filter: blur(8px)',
+            'display: flex',
+            'align-items: center',
+            'justify-content: center',
+            'z-index: 99999999',
+            'padding: 16px',
+            'box-sizing: border-box',
+            'opacity: 0',
+            'transition: opacity 0.25s ease'
+        ].join('; '));
+
+        var card = document.createElement('div');
+        card.setAttribute('style', [
+            'background: #18181b',
+            'border: 1px solid rgba(255, 255, 255, 0.12)',
+            'border-radius: 16px',
+            'max-width: 440px',
+            'width: 100%',
+            'box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.85)',
+            'padding: 24px 22px',
+            'position: relative',
+            'text-align: center',
+            'font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif',
+            'color: #ffffff',
+            'box-sizing: border-box',
+            'transform: scale(0.94)',
+            'transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1)'
+        ].join('; '));
+
+        var closeBtn = document.createElement('button');
+        closeBtn.innerHTML = '&#x2715;';
+        closeBtn.setAttribute('title', 'Cerrar');
+        closeBtn.setAttribute('style', [
+            'position: absolute',
+            'top: 14px',
+            'right: 14px',
+            'background: rgba(255, 255, 255, 0.08)',
+            'border: none',
+            'color: #a1a1aa',
+            'width: 32px',
+            'height: 32px',
+            'border-radius: 50%',
+            'cursor: pointer',
+            'display: flex',
+            'align-items: center',
+            'justify-content: center',
+            'font-size: 14px',
+            'transition: all 0.2s'
+        ].join('; '));
+        closeBtn.onmouseenter = function() { closeBtn.style.background = 'rgba(255, 255, 255, 0.2)'; closeBtn.style.color = '#fff'; };
+        closeBtn.onmouseleave = function() { closeBtn.style.background = 'rgba(255, 255, 255, 0.08)'; closeBtn.style.color = '#a1a1aa'; };
+        closeBtn.onclick = function() { closeModal(); };
+
+        var iconBox = document.createElement('div');
+        iconBox.setAttribute('style', [
+            'width: 62px',
+            'height: 62px',
+            'border-radius: 16px',
+            'background: linear-gradient(135deg, #00A4DC 0%, #8a2be2 100%)',
+            'display: flex',
+            'align-items: center',
+            'justify-content: center',
+            'margin: 0 auto 16px auto',
+            'box-shadow: 0 8px 20px rgba(0, 164, 220, 0.35)'
+        ].join('; '));
+        iconBox.innerHTML = '<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>';
+
+        var title = document.createElement('h2');
+        title.textContent = '¡Mejora tu Experiencia!';
+        title.setAttribute('style', 'margin: 0 0 10px 0; font-size: 20px; font-weight: 700; color: #fff;');
+
+        var desc = document.createElement('p');
+        desc.textContent = 'Te recomendamos usar la App oficial de Jellyfin en lugar del navegador web. Disfrutarás de reproducción directa sin pausas, mayor calidad de video/audio y menor consumo de recursos.';
+        desc.setAttribute('style', 'margin: 0 0 14px 0; font-size: 13.5px; line-height: 1.5; color: #d4d4d8;');
+
+        var noteBox = document.createElement('div');
+        noteBox.setAttribute('style', [
+            'background: rgba(37, 211, 102, 0.1)',
+            'border: 1px solid rgba(37, 211, 102, 0.25)',
+            'border-radius: 10px',
+            'padding: 10px 14px',
+            'margin-bottom: 20px',
+            'font-size: 13px',
+            'line-height: 1.45',
+            'color: #a7f3d0'
+        ].join('; '));
+        noteBox.innerHTML = '<strong>📱 ¿Cómo instalarla?</strong> Las instrucciones de instalación para tu Smart TV, TV Box, Móvil o PC se te proporcionan por WhatsApp (+52 477 393 4914).';
+
+        var waLink = document.createElement('a');
+        waLink.href = 'https://wa.me/524773934914?text=' + encodeURIComponent('Hola, solicito las instrucciones para instalar la app de Jellyfin');
+        waLink.target = '_blank';
+        waLink.rel = 'noopener noreferrer';
+        waLink.setAttribute('style', [
+            'display: flex',
+            'align-items: center',
+            'justify-content: center',
+            'gap: 10px',
+            'background: #25D366',
+            'color: #ffffff',
+            'text-decoration: none',
+            'font-weight: 600',
+            'font-size: 14.5px',
+            'padding: 12px 18px',
+            'border-radius: 10px',
+            'margin-bottom: 10px',
+            'box-shadow: 0 4px 14px rgba(37, 211, 102, 0.35)',
+            'transition: background 0.2s, transform 0.1s'
+        ].join('; '));
+        waLink.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z"/></svg><span>Pedir instrucciones por WhatsApp</span>';
+        waLink.onmouseenter = function() { waLink.style.background = '#20ba5a'; };
+        waLink.onmouseleave = function() { waLink.style.background = '#25D366'; };
+
+        var continueBtn = document.createElement('button');
+        continueBtn.textContent = 'Continuar en el navegador';
+        continueBtn.setAttribute('style', [
+            'background: transparent',
+            'border: 1px solid rgba(255, 255, 255, 0.15)',
+            'color: #a1a1aa',
+            'padding: 10px 16px',
+            'border-radius: 10px',
+            'font-size: 13.5px',
+            'cursor: pointer',
+            'width: 100%',
+            'box-sizing: border-box',
+            'transition: all 0.2s'
+        ].join('; '));
+        continueBtn.onmouseenter = function() { continueBtn.style.color = '#fff'; continueBtn.style.borderColor = 'rgba(255, 255, 255, 0.35)'; continueBtn.style.background = 'rgba(255,255,255,0.05)'; };
+        continueBtn.onmouseleave = function() { continueBtn.style.color = '#a1a1aa'; continueBtn.style.borderColor = 'rgba(255, 255, 255, 0.15)'; continueBtn.style.background = 'transparent'; };
+        continueBtn.onclick = function() { closeModal(); };
+
+        function closeModal() {
+            markPromptAsShown();
+            overlay.style.opacity = '0';
+            card.style.transform = 'scale(0.94)';
+            setTimeout(function() {
+                if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
+            }, 250);
+        }
+
+        overlay.addEventListener('click', function(e) {
+            if (e.target === overlay) {
+                closeModal();
+            }
+        });
+
+        card.appendChild(closeBtn);
+        card.appendChild(iconBox);
+        card.appendChild(title);
+        card.appendChild(desc);
+        card.appendChild(noteBox);
+        card.appendChild(waLink);
+        card.appendChild(continueBtn);
+        overlay.appendChild(card);
+
+        document.body.appendChild(overlay);
+
+        requestAnimationFrame(function() {
+            requestAnimationFrame(function() {
+                overlay.style.opacity = '1';
+                card.style.transform = 'scale(1)';
+            });
+        });
+    }
+
+    document.addEventListener('viewshow', function() {
+        setTimeout(checkAndShowPrompt, 500);
+    });
+    document.addEventListener('pageshow', function() {
+        setTimeout(checkAndShowPrompt, 500);
+    });
+    window.addEventListener('hashchange', function() {
+        setTimeout(checkAndShowPrompt, 500);
+    });
+    window.addEventListener('popstate', function() {
+        setTimeout(checkAndShowPrompt, 500);
+    });
+
+    var pollInterval = setInterval(function() {
+        if (hasPromptBeenShown() || document.getElementById('jf-app-prompt-modal')) {
+            clearInterval(pollInterval);
+            return;
+        }
+        checkAndShowPrompt();
+    }, 1000);
+
+    function initListeners() {
+        if (window.Events && typeof window.Events.on === 'function') {
+            window.Events.on(document, 'localusersignedin', function() {
+                setTimeout(checkAndShowPrompt, 1500);
+            });
+        }
+        checkAndShowPrompt();
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', function() {
+            setTimeout(initListeners, 1000);
+        });
+    } else {
+        setTimeout(initListeners, 1000);
+    }
+})();
+</script>
 </body>
 </html>

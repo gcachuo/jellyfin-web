@@ -32,7 +32,7 @@ const enableFocusTransform = !browser.slow && !browser.edge;
 
 function authenticateUserByName(page, apiClient, url, username, password) {
     loading.show();
-    apiClient.authenticateUserByName(username, password).then(function (result) {
+    apiClient.authenticateUserByName((username || '').trim(), password).then(function (result) {
         const user = result.User;
         loading.hide();
 

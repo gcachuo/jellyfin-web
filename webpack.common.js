@@ -82,6 +82,10 @@ const config = {
                     from: 'assets',
                     to: 'assets'
                 },
+                {
+                    from: 'assets/custom.css',
+                    to: 'custom.css'
+                },
                 'config.json',
                 'robots.txt',
                 {

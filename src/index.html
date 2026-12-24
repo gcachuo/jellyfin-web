@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html dir="ltr">
 <head>
     <script>
@@ -123,7 +123,7 @@
     function isStandaloneWebBrowser() {
         var ua = navigator.userAgent || '';
 
-        // 1. DetecciÃ³n de wrappers nativos de Jellyfin (Android wrapper, Cordova, Capacitor, React Native, etc.)
+        // 1. Detección de wrappers nativos de Jellyfin (Android wrapper, Cordova, Capacitor, React Native, etc.)
         if (window.NativeShell !== undefined ||
             window.nativeInterface !== undefined ||
             window.ReactNativeWebView !== undefined ||
@@ -138,7 +138,7 @@
             return false;
         }
 
-        // 2. Si el host nativo de Jellyfin reporta un nombre de app distinto al navegador Web estÃ¡ndar
+        // 2. Si el host nativo de Jellyfin reporta un nombre de app distinto al navegador Web estándar
         if (window.appHost && typeof window.appHost.appName === 'function') {
             try {
                 var name = window.appHost.appName();
@@ -238,13 +238,13 @@
         if (hasPromptBeenShown()) return;
         if (document.getElementById('jf-app-prompt-modal')) return;
 
-        // Desactivar modal en login: si no ha iniciado sesiÃ³n o estÃ¡ en login, no hacer nada
+        // Desactivar modal en login: si no ha iniciado sesión o está en login, no hacer nada
         if (isOnLoginPage() || !isUserLoggedIn()) {
             checkLogoutReset();
             return;
         }
 
-        // Solo se muestra tras haber iniciado sesiÃ³n con Ã©xito
+        // Solo se muestra tras haber iniciado sesión con éxito
         markPromptAsShown();
         setTimeout(showInstallPrompt, 1500);
     }
@@ -334,11 +334,11 @@
         iconBox.innerHTML = '<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>';
 
         var title = document.createElement('h2');
-        title.textContent = 'Â¡Mejora tu Experiencia!';
+        title.textContent = '¡Mejora tu Experiencia!';
         title.setAttribute('style', 'margin: 0 0 10px 0; font-size: 20px; font-weight: 700; color: #fff;');
 
         var desc = document.createElement('p');
-        desc.textContent = 'Te recomendamos usar la App oficial de Jellyfin en lugar del navegador web. DisfrutarÃ¡s de reproducciÃ³n directa sin pausas, mayor calidad de video/audio y menor consumo de recursos.';
+        desc.textContent = 'Te recomendamos usar la App oficial de Jellyfin en lugar del navegador web. Disfrutarás de reproducción directa sin pausas, mayor calidad de video/audio y menor consumo de recursos.';
         desc.setAttribute('style', 'margin: 0 0 14px 0; font-size: 13.5px; line-height: 1.5; color: #d4d4d8;');
 
         var noteBox = document.createElement('div');
@@ -352,7 +352,7 @@
             'line-height: 1.45',
             'color: #a7f3d0'
         ].join('; '));
-        noteBox.innerHTML = '<strong>ðŸ“± Â¿CÃ³mo instalarla?</strong> Las instrucciones de instalaciÃ³n para tu Smart TV, TV Box, MÃ³vil o PC se te proporcionan por WhatsApp (+52 477 393 4914).';
+        noteBox.innerHTML = '<strong>📱 ¿Cómo instalarla?</strong> Las instrucciones de instalación para tu Smart TV, TV Box, Móvil o PC se te proporcionan por WhatsApp (+52 477 393 4914).';
 
         var waLink = document.createElement('a');
         waLink.href = 'https://wa.me/524773934914?text=' + encodeURIComponent('Hola, solicito las instrucciones para instalar la app de Jellyfin');

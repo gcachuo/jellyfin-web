@@ -6,12 +6,22 @@ const clampByte = value => {
 
 const toHexByte = value => clampByte(value).toString(16).padStart(2, '0');
 
+const parseRgbChannels = raw => {
+    const parts = raw.split(',').map(part => part.trim());
+    if (parts.length < 3 || parts.length > 4) return null;
+    if (!parts.slice(0, 3).every(part => /^\d+$/.test(part))) return null;
+    if (parts.length === 4 && !/^\d+(?:\.\d+)?$/.test(parts[3])) return null;
+    return parts.slice(0, 3);
+};
+
 export function sanitizeLegacyFontColorTags(text) {
     return text.replace(/<font\b[^>]*>/gi, tag => (
-        tag.replace(
-            /\bcolor=(["']?)rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)(?:\s*,\s*[\d.]+)?\s*\)\1/gi,
-            (_match, _quote, r, g, b) => `color="#${toHexByte(r)}${toHexByte(g)}${toHexByte(b)}"`
-        )
+        tag.replace(/\bcolor=(["']?)rgba?\(([^)]+)\)\1/gi, (match, _quote, rawChannels) => {
+            const channels = parseRgbChannels(rawChannels);
+            if (!channels) return match;
+            const [r, g, b] = channels;
+            return `color="#${toHexByte(r)}${toHexByte(g)}${toHexByte(b)}"`;
+        })
     ));
 }
 

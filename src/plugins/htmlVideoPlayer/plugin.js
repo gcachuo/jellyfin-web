@@ -43,6 +43,7 @@ import { getIncludeCorsCredentials } from '../../scripts/settings/webSettings';
 import { setBackdropTransparency, TRANSPARENCY_LEVEL } from '../../components/backdrop/backdrop';
 import Events from '../../utils/events.ts';
 import { includesAny } from '../../utils/container.ts';
+import { normalizeTrackEventText } from './subtitleTextUtils';
 import { isHls } from '../../utils/mediaSource.ts';
 
 const NATIVE_UNSUPPORTED_SUBTITLE_CODECS = ['ssa', 'ass', 'pgssub', 'dvdsub', 'vobsub'];
@@ -155,16 +156,6 @@ function zoomIn(elem) {
             once: true
         });
     });
-}
-
-function normalizeTrackEventText(text, useHtml) {
-    const result = text
-        .replace(/\\N/gi, '\n') // Correct newline characters
-        .replace(/\r/gi, '') // Remove carriage return characters
-        .replace(/{\\.*?}/gi, '') // Remove ass/ssa tags
-        // Force LTR as the default direction
-        .split('\n').map(val => `\u200E${val}`).join('\n');
-    return useHtml ? result.replace(/\n/gi, '<br>') : result;
 }
 
 function getTextTrackUrl(track, item, format) {
